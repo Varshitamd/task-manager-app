@@ -1,48 +1,46 @@
 import { useState, useEffect } from "react";
 
-export default function Todo() {
+export default function TODO() {
   const [todoTasks, setTodoTasks] = useState([]);
 
   useEffect(() => {
-    const allTasks = JSON.parse(localStorage.getItem("tasks")) || [];
-    const filtered = allTasks.filter((task) => task.status === "todo");
-    setTodoTasks(filtered);
+    fetch("http://localhost:5000/api/tasks")
+      .then((res) => res.json())
+      .then((data) => {
+        const filtered = data.filter((task) => task.status === "todo");
+        setTodoTasks(filtered);
+      })
+      .catch((err) => console.error("Failed to load tasks:", err));
   }, []);
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold text-gray-800 mb-6">To-Do Tasks</h1>
+      <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
+        <span className="text-yellow-600 text-3xl">📝</span>
+        Todo Tasks
+      </h2>
 
-      <div className="bg-white border rounded-lg shadow-sm p-6">
-        {todoTasks.length === 0 ? (
-          <p className="text-gray-500 text-center py-6">
-            No “To-Do” tasks yet — create one from the Tasks page.
-          </p>
-        ) : (
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-gray-100 text-left text-gray-700 border-b">
-                <th className="p-2">Title</th>
-                <th className="p-2">Description</th>
-                <th className="p-2">Start Date</th>
-                <th className="p-2">End Date</th>
-                <th className="p-2">Assigned To</th>
-              </tr>
-            </thead>
-            <tbody>
-              {todoTasks.map((task) => (
-                <tr key={task.id} className="border-b hover:bg-gray-50">
-                  <td className="p-2 font-medium text-gray-800">{task.title}</td>
-                  <td className="p-2 text-gray-600">{task.description}</td>
-                  <td className="p-2 text-gray-600">{task.startDate}</td>
-                  <td className="p-2 text-gray-600">{task.endDate}</td>
-                  <td className="p-2 text-gray-600">{task.assignedTo}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {todoTasks.length === 0 ? (
+        <p className="text-gray-600">No tasks in TODO status.</p>
+      ) : (
+        <div className="space-y-4">
+          {todoTasks.map((task) => (
+            <div
+              key={task.id}
+              className="bg-yellow-50 border border-yellow-200 rounded p-4 shadow-sm"
+            >
+              <h3 className="font-bold text-lg text-gray-800">{task.title}</h3>
+              <p className="text-sm text-gray-700 mb-2">{task.description}</p>
+              <p className="text-sm text-gray-600">
+                Assigned to: <span className="font-medium">{task.assignedTo}</span>
+              </p>
+              <p className="text-sm text-gray-600">
+                Deadline: <span className="font-medium">{task.endDate}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

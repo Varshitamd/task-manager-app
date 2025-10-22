@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { TaskProvider } from "./context/TaskContext";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
@@ -6,32 +6,28 @@ import Login from "./paages/Login";
 import Dashboard from "./paages/Dashboard";
 import Tasks from "./paages/Tasks";
 import InProgress from "./paages/InProgress";
-import Completed from "./paages/completed";
+import Completed from "./paages/Completed";
 import Todo from "./paages/Todo";
 import ProtectedRoute from "./components/ProtectedRoute";
-
-// ✅ Correct imports for all pages
+import Signup from "./paages/Signup";
 
 export default function App() {
   const role = localStorage.getItem("userRole");
 
   return (
-
+    
       <TaskProvider>
         <div className="flex h-screen">
-          {/* Sidebar only when logged in */}
           {role && <Sidebar />}
-
           <div className="flex-1 flex flex-col">
-            {/* Topbar only when logged in */}
             {role && <Topbar />}
-
             <main className="flex-1 overflow-y-auto bg-gray-50">
               <Routes>
-                {/* Public route */}
-                <Route path="/" element={<Login />} />
+                {/* Public Routes */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
 
-                {/* Protected routes */}
+                {/* Protected Routes */}
                 <Route
                   path="/dashboard"
                   element={
@@ -40,7 +36,6 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-
                 <Route
                   path="/tasks"
                   element={
@@ -49,7 +44,6 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-
                 <Route
                   path="/in-progress"
                   element={
@@ -58,7 +52,6 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-
                 <Route
                   path="/completed"
                   element={
@@ -67,7 +60,6 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-
                 <Route
                   path="/todo"
                   element={
@@ -76,11 +68,14 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+
+                {/* 🔒 Catch-All Redirect for invalid routes */}
+                <Route path="*" element={<Navigate to="/login" replace />} />
               </Routes>
             </main>
           </div>
         </div>
       </TaskProvider>
-
+   
   );
 }

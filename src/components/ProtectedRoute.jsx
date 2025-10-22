@@ -1,15 +1,14 @@
 import { Navigate } from "react-router-dom";
 
- const  ProtectedRoute = ({ children }) => {
-  const role = localStorage.getItem("userRole");
+const ProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem("token");
 
-  if (!role) {
-    // If no user is logged in, redirect to login page
+  if (!token) {
+    // If no valid token, redirect to login
     return <Navigate to="/" replace />;
   }
 
-  // If logged in, render the children (dashboard, tasks, etc.)
   return children;
-}
+};
 
 export default ProtectedRoute;

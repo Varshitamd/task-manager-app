@@ -1,18 +1,14 @@
+// server.js
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-dotenv.config();
-
-
-
 import nodemailer from "nodemailer";
-import { AppDataSource } from "./config/data-source.js"; // ✅ updated path
-import taskRoutes from "./routes/tasks.js"; // ✅ make sure this is correct
+import { AppDataSource } from "./config/data-source.js";
+import taskRoutes from "./routes/tasks.js";
+import authRoutes from "./routes/auth.js"; // ✅ Added Auth route
 
-// Rest of your server.js stays same
-
-
-
+dotenv.config();
 
 const app = express();
 app.use(cors());
@@ -27,7 +23,7 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// Expose mailer if needed
+// ✅ Send email endpoint
 app.post("/send-email", async (req, res) => {
   const { to, subject, message } = req.body;
 
@@ -52,19 +48,21 @@ app.post("/send-email", async (req, res) => {
 
 // ✅ API routes
 app.use("/api/tasks", taskRoutes);
+app.use("/api/auth", authRoutes); // 🔐 Auth routes (Login/Register)
 
-// ✅ Root check
+// ✅ Root health check
 app.get("/", (req, res) => {
   res.send("✅ Task Manager Backend with PostgreSQL is running");
 });
 
-// ✅ DB init + server start
+// ✅ DB connection + server startup
 const PORT = process.env.PORT || 5000;
+
 AppDataSource.initialize()
   .then(() => {
     console.log("📦 Connected to PostgreSQL via TypeORM");
     app.listen(PORT, () =>
-      console.log(`🚀 Server running on port ${PORT}`)
+      console.log(`🚀 Server running on http://localhost:${PORT}`)
     );
   })
   .catch((err) => {

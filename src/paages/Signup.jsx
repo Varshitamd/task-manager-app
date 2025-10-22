@@ -8,8 +8,9 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const handleSignup = (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
 
     if (password !== confirmPassword) {
@@ -17,14 +18,29 @@ export default function Signup() {
       return;
     }
 
-    const newUser = { email, password };
-    localStorage.setItem("user", JSON.stringify(newUser));
-    localStorage.setItem("loggedIn", "false");
-    navigate("/login");
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Something went wrong");
+        return;
+      }
+
+      setSuccess("Account created successfully! Redirecting to login...");
+      setTimeout(() => navigate("/login"), 1500);
+    } catch (err) {
+      setError("Signup failed. Try again later.");
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-900">
+    <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="bg-white p-8 rounded-xl shadow-lg w-[350px] text-center">
         <div className="flex justify-center mb-4">
           <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-3 rounded-full text-white text-xl">
@@ -32,7 +48,10 @@ export default function Signup() {
           </div>
         </div>
         <h1 className="text-2xl font-semibold mb-1">Create Account</h1>
-        <p className="text-gray-500 text-sm mb-6">Sign up to start using TaskFlow</p>
+        <p className="text-gray-500 text-sm mb-6">Sign up to start using Task Manager</p>
+
+        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+        {success && <p className="text-green-500 text-sm mb-3">{success}</p>}
 
         <form onSubmit={handleSignup} className="text-left">
           <div className="mb-4">
@@ -79,8 +98,6 @@ export default function Signup() {
               />
             </div>
           </div>
-
-          {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
 
           <button
             type="submit"

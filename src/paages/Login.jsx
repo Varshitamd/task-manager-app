@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import axios from "axios";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -7,18 +8,31 @@ export default function Login() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    // ✅ simple dummy login validation
-    if (email === "admin@navis.com" && password === "admin123") {
-      localStorage.setItem("userRole", "admin");
+    try {
+      const res = await axios.post("http://localhost:5000/api/auth/login", {
+        email,
+        password,
+      });
+
+      const { token, user } = res.data;
+
+      // ✅ Save token & user info
+      localStorage.setItem("token", token);
+      localStorage.setItem("userRole", user.role);
+      localStorage.setItem("userEmail", user.email);
+
+      // ✅ Redirect to dashboard
       navigate("/dashboard");
-    } else if (email === "user@navis.com" && password === "user123") {
-      localStorage.setItem("userRole", "user");
-      navigate("/dashboard");
-    } else {
-      setError("Invalid credentials. Please try again.");
+    } catch (err) {
+      if (err.response && err.response.data && err.response.data.error) {
+        setError(err.response.data.error);
+      } else {
+        setError("Login failed. Please try again.");
+      }
     }
   };
 
@@ -30,7 +44,7 @@ export default function Login() {
         </h1>
 
         {error && (
-          <div className="bg-red-100 text-red-700 px-3 py-2 rounded mb-4 text-sm">
+          <div className="bg-red-100 text-red-700 px-3 py-2 rounded mb-4 text-sm text-center">
             {error}
           </div>
         )}
@@ -72,16 +86,15 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="text-xs text-gray-400 text-center mt-6">
-          Use demo accounts:
-          <br />
-          <span className="font-medium text-gray-500">
-            admin@navis.com / admin123
-          </span>
-          <br />
-          <span className="font-medium text-gray-500">
-            user@navis.com / user123
-          </span>
+        {/* ✅ Add link to signup */}
+        <p className="text-sm text-gray-600 text-center mt-4">
+          Don’t have an account?{" "}
+          <Link
+            to="/signup"
+            className="text-blue-600 font-medium hover:underline"
+          >
+            Sign Up
+          </Link>
         </p>
       </div>
     </div>

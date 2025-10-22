@@ -1,50 +1,44 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function InProgress() {
-  const [progressTasks, setProgressTasks] = useState([]);
+  const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
-    const allTasks = JSON.parse(localStorage.getItem("tasks")) || [];
-    const filtered = allTasks.filter((task) => task.status === "in-progress");
-    setProgressTasks(filtered);
+    fetchTasks();
   }, []);
+
+  const fetchTasks = async () => {
+    try {
+      const res = await fetch("http://localhost:5000/api/tasks");
+      const data = await res.json();
+      const filtered = data.filter((task) => task.status === "inprogress");
+      setTasks(filtered);
+    } catch (err) {
+      console.error("❌ Error loading in-progress tasks:", err);
+    }
+  };
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold text-gray-800 mb-6">
-        In Progress Tasks
-      </h1>
-
-      <div className="bg-white border rounded-lg shadow-sm p-6">
-        {progressTasks.length === 0 ? (
-          <p className="text-gray-500 text-center py-6">
-            No “In Progress” tasks yet — update a task’s status to see it here.
-          </p>
-        ) : (
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-gray-100 text-left text-gray-700 border-b">
-                <th className="p-2">Title</th>
-                <th className="p-2">Description</th>
-                <th className="p-2">Start Date</th>
-                <th className="p-2">End Date</th>
-                <th className="p-2">Assigned To</th>
-              </tr>
-            </thead>
-            <tbody>
-              {progressTasks.map((task) => (
-                <tr key={task.id} className="border-b hover:bg-gray-50">
-                  <td className="p-2 font-medium text-gray-800">{task.title}</td>
-                  <td className="p-2 text-gray-600">{task.description}</td>
-                  <td className="p-2 text-gray-600">{task.startDate}</td>
-                  <td className="p-2 text-gray-600">{task.endDate}</td>
-                  <td className="p-2 text-gray-600">{task.assignedTo}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <h2 className="text-2xl font-bold mb-4">🟡 In Progress Tasks</h2>
+      {tasks.length === 0 ? (
+        <p className="text-gray-500">No tasks in progress.</p>
+      ) : (
+        <ul className="space-y-4">
+          {tasks.map((task) => (
+            <li key={task.id} className="bg-yellow-100 p-4 rounded shadow">
+              <h3 className="text-lg font-semibold">{task.title}</h3>
+              <p>{task.description}</p>
+              <p className="text-sm text-gray-600">
+                Assigned to: {task.assignedTo}
+              </p>
+              <p className="text-sm text-gray-600">
+                Deadline: {task.endDate}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

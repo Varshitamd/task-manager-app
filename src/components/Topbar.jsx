@@ -5,7 +5,11 @@ export default function Topbar() {
 
   const handleLogout = () => {
     localStorage.removeItem("userRole");
-    navigate("/");
+    localStorage.removeItem("token");
+    localStorage.removeItem("userEmail");
+    
+    // Force full reload to reset app state
+    window.location.href = "/login"; 
   };
 
   const role = localStorage.getItem("userRole");
