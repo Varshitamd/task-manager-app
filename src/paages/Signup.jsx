@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { FiUserPlus, FiMail, FiLock } from "react-icons/fi";
+import { useAuth } from "../context/AuthContext";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -9,6 +10,8 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const { login } = useAuth();
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -32,8 +35,32 @@ export default function Signup() {
         return;
       }
 
-      setSuccess("Account created successfully! Redirecting to login...");
-      setTimeout(() => navigate("/login"), 1500);
+      // Auto-login after successful signup
+      try {
+        const loginRes = await fetch("http://localhost:5000/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const loginData = await loginRes.json();
+        if (!loginRes.ok) {
+          setSuccess("Account created. Please login manually.");
+          setTimeout(() => navigate("/login"), 1200);
+          return;
+        }
+
+        const { token, user } = loginData;
+        // store role info similar to Login.jsx
+        localStorage.setItem("userRole", JSON.stringify(user.roles));
+        localStorage.setItem("currentRole", user.roles.includes('admin') ? 'admin' : 'user');
+        login(user, token);
+        navigate("/dashboard");
+      } catch (loginErr) {
+        // If auto-login fails, fall back to manual redirect
+        setSuccess("Account created. Redirecting to login...");
+        setTimeout(() => navigate("/login"), 1200);
+      }
     } catch (err) {
       setError("Signup failed. Try again later.");
     }

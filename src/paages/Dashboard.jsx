@@ -173,6 +173,8 @@ export default function Tasks() {
                     >
                       Delete
                     </button>
+                    
+                  
                   </td>
                 </tr>
               ))}

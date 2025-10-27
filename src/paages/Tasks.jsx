@@ -1,241 +1,229 @@
-import { useState, useEffect } from "react";
+// src/paages/Tasks.jsx
+import React, { useEffect, useState } from "react";
+import { useRole } from "../context/RoleContext";
+import { useAuth } from "../context/AuthContext";
+import { FaEdit, FaTrash } from "react-icons/fa";
 
-export default function Tasks() {
+const Tasks = () => {
   const [tasks, setTasks] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-  const [newTask, setNewTask] = useState({
-    title: "",
-    description: "",
-    startDate: "",
-    endDate: "",
-    assignedTo: "",
-    status: "todo",
-  });
+  const [editingTask, setEditingTask] = useState(null);
+  const { currentRole } = useRole();
+  const { user } = useAuth();
+  const userEmail = user?.email || localStorage.getItem("userEmail");
 
   useEffect(() => {
     fetchTasks();
-  }, []);
+  }, [currentRole]);
 
   const fetchTasks = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/tasks");
+      const res = await fetch("/api/tasks");
       const data = await res.json();
-      setTasks(data);
-    } catch (error) {
-      console.error("❌ Failed to load tasks:", error);
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setNewTask((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleAddTask = async (e) => {
-    e.preventDefault();
-
-    if (!newTask.title || !newTask.assignedTo) {
-      alert("⚠️ Please fill all required fields.");
-      return;
-    }
-
-    try {
-      const res = await fetch("http://localhost:5000/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newTask),
-      });
-
-      if (res.ok) {
-        const saved = await res.json();
-        setTasks((prev) => [...prev, saved]);
-        setShowModal(false);
-        alert("✅ Task created successfully!");
-        setNewTask({
-          title: "",
-          description: "",
-          startDate: "",
-          endDate: "",
-          assignedTo: "",
-          status: "todo",
-        });
+      
+      // Filter tasks based on role
+      if (currentRole === 'admin') {
+        setTasks(data); // Admin sees all tasks
       } else {
-        alert("❌ Failed to save task. Check backend logs.");
+        // Users only see tasks assigned to them
+        const userTasks = data.filter(task => task.assignedTo === userEmail);
+        setTasks(userTasks);
       }
-    } catch (error) {
-      console.error("Error creating task:", error);
+    } catch (err) {
+      console.error("Error fetching tasks:", err);
     }
   };
 
-  const handleStatusChange = async (id, newStatus) => {
+  const deleteTask = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this task?")) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/tasks/${id}/status`, {
+      await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+      setTasks((prev) => prev.filter((task) => task.id !== id));
+    } catch (err) {
+      alert("Failed to delete task");
+    }
+  };
+  
+
+  const updateStatus = async (id, newStatus) => {
+    try {
+      const res = await fetch(`/api/tasks/${id}/status`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
 
-      if (res.ok) {
-        const updated = await res.json();
-        setTasks((prev) =>
-          prev.map((task) => (task.id === id ? updated.task : task))
-        );
-      } else {
-        alert("❌ Failed to update status.");
-      }
-    } catch (error) {
-      console.error("Error updating status:", error);
+      const result = await res.json();
+      setTasks((prev) =>
+        prev.map((t) => (t.id === result.task.id ? result.task : t))
+      );
+    } catch (err) {
+      alert("Status update failed");
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
+  const openEditModal = (task) => {
+    setEditingTask({ ...task });
+  };
 
+  const closeEditModal = () => {
+    setEditingTask(null);
+  };
+
+  const saveEdit = async (task) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/tasks/${id}`, {
-        method: "DELETE",
+      const res = await fetch(`/api/tasks/${task.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(task),
       });
 
-      if (res.ok) {
-        setTasks((prev) => prev.filter((t) => t.id !== id));
-      } else {
-        alert("❌ Failed to delete task.");
-      }
-    } catch (error) {
-      console.error("Error deleting task:", error);
+      const saved = await res.json();
+      setTasks((prev) => prev.map((t) => (t.id === saved.id ? saved : t)));
+      closeEditModal();
+    } catch (err) {
+      alert("Failed to update task: " + err.message);
     }
   };
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Task Management</h2>
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-        >
-          + Create Task
-        </button>
-      </div>
+      <h1 className="text-2xl font-bold mb-4">Tasks</h1>
+      <p className="text-gray-500 text-sm mb-4">Current Role: {role}</p>
 
-      <div className="bg-white border rounded-lg shadow-sm p-6">
-        {tasks.length === 0 ? (
-          <p className="text-gray-500 text-center py-6">No tasks found yet.</p>
-        ) : (
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-gray-100 text-left text-gray-700 border-b">
-                <th className="p-2">Title</th>
-                <th className="p-2">Description</th>
-                <th className="p-2">Start Date</th>
-                <th className="p-2">Deadline</th>
-                <th className="p-2">Assigned To</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">Delete</th>
+      <div className="overflow-x-auto">
+        <table className="w-full border text-center">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="px-4 py-2 border">Title</th>
+              <th className="px-4 py-2 border">Start</th>
+              <th className="px-4 py-2 border">End</th>
+              <th className="px-4 py-2 border">Assigned</th>
+              <th className="px-4 py-2 border">Status</th>
+              <th className="px-4 py-2 border">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tasks.map((task) => (
+              <tr key={task.id}>
+                <td className="px-4 py-2 border">{task.title}</td>
+                <td className="px-4 py-2 border">{task.startDate}</td>
+                <td className="px-4 py-2 border">{task.endDate}</td>
+                <td className="px-4 py-2 border">{task.assignedTo}</td>
+                <td className="px-4 py-2 border">
+                  <select
+                    value={task.status}
+                    onChange={(e) =>
+                      updateStatus(task.id, e.target.value)
+                    }
+                    className="border px-2 py-1 rounded"
+                  >
+                    <option value="todo">Todo</option>
+                    <option value="in progress">In Progress</option>
+                    <option value="review">Review</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </td>
+                <td className="px-4 py-2 border">
+                  {role === "Admin" && (
+                    <div className="flex justify-center gap-4">
+                      <FaEdit
+                        onClick={() => openEditModal(task)}
+                        className="text-blue-600 hover:text-blue-800 cursor-pointer"
+                        title="Edit Task"
+                      />
+                      <FaTrash
+                        onClick={() => deleteTask(task.id)}
+                        className="text-red-600 hover:text-red-800 cursor-pointer"
+                        title="Delete Task"
+                      />
+                    </div>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {tasks.map((task) => (
-                <tr key={task.id} className="border-b hover:bg-gray-50">
-                  <td className="p-2 font-medium text-gray-800">{task.title}</td>
-                  <td className="p-2 text-gray-600">{task.description}</td>
-                  <td className="p-2 text-gray-600">{task.startDate}</td>
-                  <td className="p-2 text-gray-600">{task.endDate}</td>
-                  <td className="p-2 text-gray-600">{task.assignedTo}</td>
-                  <td className="p-2 text-gray-600">
-                    <select
-                      value={task.status}
-                      onChange={(e) =>
-                        handleStatusChange(task.id, e.target.value)
-                      }
-                      className="border rounded px-2 py-1 text-sm capitalize"
-                    >
-                      <option value="todo">Todo</option>
-                      <option value="inprogress">In Progress</option>
-                      <option value="completed">Completed</option>
-                    </select>
-                  </td>
-                  <td className="p-2 text-red-500">
-                    <button
-                      onClick={() => handleDelete(task.id)}
-                      className="hover:underline text-sm"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded shadow w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">Create Task</h3>
-            <form onSubmit={handleAddTask} className="space-y-3">
-              <input
-                type="text"
-                name="title"
-                placeholder="Task Title"
-                value={newTask.title}
-                onChange={handleChange}
-                className="w-full border p-2 rounded"
-                required
-              />
-              <textarea
-                name="description"
-                placeholder="Task Description"
-                value={newTask.description}
-                onChange={handleChange}
-                className="w-full border p-2 rounded"
-              />
-              <input
-                type="date"
-                name="startDate"
-                value={newTask.startDate}
-                onChange={handleChange}
-                className="w-full border p-2 rounded"
-                required
-              />
-              <input
-                type="date"
-                name="endDate"
-                value={newTask.endDate}
-                onChange={handleChange}
-                className="w-full border p-2 rounded"
-                required
-              />
-              <input
-                type="email"
-                name="assignedTo"
-                placeholder="Assigned To (email)"
-                value={newTask.assignedTo}
-                onChange={handleChange}
-                className="w-full border p-2 rounded"
-                required
-              />
-              <div className="flex justify-end space-x-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="border px-4 py-2 rounded"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-blue-600 text-white px-4 py-2 rounded"
-                >
-                  Save
-                </button>
-              </div>
-            </form>
+      {/* Edit Modal */}
+      {editingTask && (
+        <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded shadow-lg w-96">
+            <h2 className="text-lg font-semibold mb-4">Edit Task</h2>
+
+            <input
+              value={editingTask.title}
+              onChange={(e) =>
+                setEditingTask({ ...editingTask, title: e.target.value })
+              }
+              className="w-full border px-3 py-2 mb-2 rounded"
+              placeholder="Title"
+            />
+            <textarea
+              value={editingTask.description}
+              onChange={(e) =>
+                setEditingTask({
+                  ...editingTask,
+                  description: e.target.value,
+                })
+              }
+              className="w-full border px-3 py-2 mb-2 rounded"
+              placeholder="Description"
+            />
+            <input
+              type="date"
+              value={editingTask.startDate}
+              onChange={(e) =>
+                setEditingTask({
+                  ...editingTask,
+                  startDate: e.target.value,
+                })
+              }
+              className="w-full border px-3 py-2 mb-2 rounded"
+            />
+            <input
+              type="date"
+              value={editingTask.endDate}
+              onChange={(e) =>
+                setEditingTask({
+                  ...editingTask,
+                  endDate: e.target.value,
+                })
+              }
+              className="w-full border px-3 py-2 mb-2 rounded"
+            />
+            <input
+              type="email"
+              value={editingTask.assignedTo}
+              onChange={(e) =>
+                setEditingTask({
+                  ...editingTask,
+                  assignedTo: e.target.value,
+                })
+              }
+              className="w-full border px-3 py-2 mb-2 rounded"
+              placeholder="Assigned To"
+            />
+
+            <div className="flex justify-end space-x-2 mt-4">
+              <button
+                onClick={closeEditModal}
+                className="px-4 py-2 bg-gray-500 text-white rounded"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => saveEdit(editingTask)}
+                className="px-4 py-2 bg-blue-600 text-white rounded"
+              >
+                Save
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
-}
+};
+
+export default Tasks;

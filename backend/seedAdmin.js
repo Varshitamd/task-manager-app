@@ -5,11 +5,11 @@ import { User } from "./entities/User.js";
 AppDataSource.initialize().then(async () => {
   const userRepo = AppDataSource.getRepository(User);
 
-  const hashed = await bcrypt.hash("admin123", 10); // password = admin123
+  const hashed = await bcrypt.hash("admin@navis.com", 10); // password = admin123
   const adminUser = userRepo.create({
     email: "admin@navis.com",
     password: hashed,
-    role: "admin",
+    roles: ['admin', 'user']
   });
 
   await userRepo.save(adminUser);

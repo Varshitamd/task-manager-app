@@ -29,6 +29,22 @@ export const Task = new EntitySchema({
       type: "varchar",
       nullable: false,
     },
+    assignedTime: {
+      type: "varchar",
+      nullable: true,
+    },
+    assignedByTeam: {
+      type: "varchar",
+      nullable: true,
+    },
+    assignedByPerson: {
+      type: "varchar",
+      nullable: true,
+    },
+    remarks: {
+      type: "text",
+      nullable: true,
+    },
     status: {
       type: "varchar",
       default: "todo",

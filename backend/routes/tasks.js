@@ -5,16 +5,21 @@ import { Task } from "../entities/Task.js";
 const router = Router();
 const taskRepo = AppDataSource.getRepository(Task);
 
+
 // ✅ Create Task
 router.post("/", async (req, res) => {
   try {
-    const { title, description, startDate, endDate, assignedTo } = req.body;
+    const { title, description, startDate, endDate, assignedTo, assignedTime, assignedByTeam, assignedByPerson, remarks } = req.body;
     const task = taskRepo.create({
       title,
       description,
       startDate,
       endDate,
       assignedTo,
+      assignedTime,
+      assignedByTeam,
+      assignedByPerson,
+      remarks,
       status: "todo",
       statusHistory: [{ status: "todo", timestamp: new Date().toISOString() }],
     });
@@ -35,7 +40,7 @@ router.get("/", async (_req, res) => {
   }
 });
 
-// ✅ Update task status with history tracking
+// ✅ Update task status only (with history)
 router.put("/:id/status", async (req, res) => {
   try {
     const { status } = req.body;
@@ -49,7 +54,6 @@ router.put("/:id/status", async (req, res) => {
       task.statusHistory = [];
     }
 
-    // Append new status change with timestamp
     task.statusHistory.push({
       status,
       timestamp: new Date().toISOString(),
@@ -61,6 +65,33 @@ router.put("/:id/status", async (req, res) => {
     res.json({ message: "Status updated with history", task });
   } catch (err) {
     res.status(500).json({ error: "Failed to update status", details: err.message });
+  }
+});
+
+// ✅ Update FULL task (title, description, startDate, endDate, assignedTo)
+router.put("/:id", async (req, res) => {
+  try {
+    const { title, description, startDate, endDate, assignedTo, assignedTime, assignedByTeam, assignedByPerson, remarks } = req.body;
+    const task = await taskRepo.findOneBy({ id: parseInt(req.params.id) });
+
+    if (!task) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+
+    task.title = title;
+    task.description = description;
+    task.startDate = startDate;
+    task.endDate = endDate;
+    task.assignedTo = assignedTo;
+    task.assignedTime = assignedTime;
+    task.assignedByTeam = assignedByTeam;
+    task.assignedByPerson = assignedByPerson;
+    task.remarks = remarks;
+
+    await taskRepo.save(task);
+    res.json({ message: "Task updated successfully", task });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update task", details: err.message });
   }
 });
 

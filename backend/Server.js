@@ -2,13 +2,14 @@
 
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 import { AppDataSource } from "./config/data-source.js";
 import taskRoutes from "./routes/tasks.js";
 import authRoutes from "./routes/auth.js"; // ✅ Added Auth route
-
+import dotenv from "dotenv";
 dotenv.config();
+
+
 
 const app = express();
 app.use(cors());

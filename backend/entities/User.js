@@ -1,3 +1,4 @@
+// src/entities/User.js
 import { EntitySchema } from "typeorm";
 
 export const User = new EntitySchema({
@@ -16,9 +17,9 @@ export const User = new EntitySchema({
     password: {
       type: "varchar",
     },
-    role: {
-      type: "varchar",
-      default: "user", // can be "admin" or "user"
+    roles: {
+      type: "simple-array",  // ✅ Stores ["admin", "user"] as comma-separated string
+      default: "user",       // ✅ FIXED: remove extra quotes
     },
   },
 });

@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   CheckSquare,
@@ -9,11 +9,10 @@ import {
 } from "lucide-react";
 
 export default function Sidebar() {
-  const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem("userRole");
-    navigate("/");
+    localStorage.clear();
+    window.location.href = "/login";
   };
 
   const navItems = [
